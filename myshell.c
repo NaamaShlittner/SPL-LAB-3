@@ -25,13 +25,14 @@ typedef struct process
 
 process *process_list = NULL;
 int debbug = 0;
-static char* history[HISTLEN];
+static char *history[HISTLEN];
 static int history_count = 0;
 static int history_start = 0;
 
 static void trim_newline(char *str)
 {
-    if(str == NULL) return;
+    if (str == NULL)
+        return;
     size_t len = strlen(str);
     if (len > 0 && str[len - 1] == '\n')
     {
@@ -41,16 +42,19 @@ static void trim_newline(char *str)
 
 static int is_history_command(const char *cmd)
 {
-if (!cmd) return 0;
-    if (strcmp(cmd, "history") == 0) return 1;
-    if (strcmp(cmd, "!!") == 0) return 1;
-    if (cmd[0] == '!' && cmd[1] != '\0') return 1; // !n
+    if (!cmd)
+        return 0;
+    if ((strcmp(cmd, "history") == 0) ||
+        (strcmp(cmd, "!!") == 0) ||
+        (cmd[0] == '!' && cmd[1] != '\0'))
+        return 1; // !n
     return 0;
 }
 
 static void add_to_history(const char *cmd)
 {
-    if (!cmd || cmd[0] == '\0') return;
+    if (!cmd || cmd[0] == '\0')
+        return;
 
     if (is_history_command(cmd))
     {
@@ -79,7 +83,7 @@ static void print_history()
     }
 }
 
-static char* get_history_command(int index)
+static char *get_history_command(int index)
 {
     if (index < 0 || index >= history_count)
     {
@@ -89,7 +93,7 @@ static char* get_history_command(int index)
     return history[hist_index];
 }
 
-static char* get_last_history_command()
+static char *get_last_history_command()
 {
     if (history_count == 0)
     {
@@ -115,27 +119,35 @@ void updateProcessList(process **process_list)
     process *curr = *process_list;
     int status;
 
-    while (curr) {
+    while (curr)
+    {
         pid_t result = waitpid(curr->pid, &status, WNOHANG | WUNTRACED | WCONTINUED);
-        if (debbug) fprintf(stderr, "Debug: waitpid returned %d for pid %d\n", result, curr->pid);
-        if (result > 0) {
-            if (WIFSTOPPED(status)) {
+        if (debbug)
+            fprintf(stderr, "Debug: waitpid returned %d for pid %d\n", result, curr->pid);
+        if (result > 0)
+        {
+            if (WIFSTOPPED(status))
+            {
                 curr->status = SUSPENDED;
-            } else if (WIFCONTINUED(status)) {
+            }
+            else if (WIFCONTINUED(status))
+            {
                 curr->status = RUNNING;
-            } else if (WIFEXITED(status) || WIFSIGNALED(status)) {
+            }
+            else if (WIFEXITED(status) || WIFSIGNALED(status))
+            {
                 curr->status = TERMINATED;
             }
         }
         // if result == 0 -> process is still running, do nothing
-        else if (result < 0) {
+        else if (result < 0)
+        {
             // we assume process is terminated if waitpid fails
             curr->status = TERMINATED;
         }
         curr = curr->next;
     }
 }
-
 
 void freeProcessList(process **process_list)
 {
@@ -161,9 +173,9 @@ void addProcess(process **process_list, cmdLine *cmd, pid_t pid)
     *process_list = new_process;
 }
 
-void updateProcessStatus(process* process_list, pid_t pid, int status)
+void updateProcessStatus(process *process_list, pid_t pid, int status)
 {
-    process* p = process_list;
+    process *p = process_list;
     while (p != NULL)
     {
         if (p->pid == pid)
@@ -174,7 +186,6 @@ void updateProcessStatus(process* process_list, pid_t pid, int status)
         p = p->next;
     }
 }
-
 
 void printProcessList(process **process_list)
 {
@@ -267,7 +278,8 @@ void excutePipeLine(cmdLine *CmdLine)
     }
     int should_wait = CmdLine->blocking;
 
-    cmdLine *left = CmdLine;;
+    cmdLine *left = CmdLine;
+    ;
     cmdLine *right = CmdLine->next;
 
     left->next = NULL;
@@ -326,7 +338,8 @@ void excutePipeLine(cmdLine *CmdLine)
         {
             close(pipefd[0]);
             addProcess(&process_list, right, pId2);
-            if (should_wait) {
+            if (should_wait)
+            {
                 waitpid(pId1, NULL, 0);
                 waitpid(pId2, NULL, 0);
             }
@@ -368,8 +381,10 @@ void excute(cmdLine *CmdLine)
 
 int main(int argc, char **argv)
 {
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-d") == 0) {
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "-d") == 0)
+        {
             debbug = 1;
         }
     }
@@ -405,13 +420,14 @@ int main(int argc, char **argv)
         }
 
         // handle history commands
-        if(strcmp(line, "history") == 0)
+        if (strcmp(line, "history") == 0)
         {
             print_history();
             continue;
         }
-        else if (strcmp(line, "!!")==0){
-            char* last_cmd = get_last_history_command();
+        else if (strcmp(line, "!!") == 0)
+        {
+            char *last_cmd = get_last_history_command();
             if (last_cmd == NULL)
             {
                 fprintf(stderr, "No commands in history\n");
@@ -426,14 +442,14 @@ int main(int argc, char **argv)
         }
         else if (line[0] == '!' && strlen(line) > 1)
         {
-            char *endptr= NULL;
+            char *endptr = NULL;
             long index = strtol(line + 1, &endptr, 10);
-            if(endptr == line + 1 || *endptr != '\0')
+            if (endptr == line + 1 || *endptr != '\0')
             {
                 fprintf(stderr, "Invalid history command\n");
                 continue;
             }
-            char* hist_cmd = get_history_command((int)index);
+            char *hist_cmd = get_history_command((int)index);
             if (hist_cmd == NULL)
             {
                 fprintf(stderr, "No such command in history\n");
@@ -542,5 +558,4 @@ int main(int argc, char **argv)
             excutePipeLine(CmdLine);
         }
     }
-
 }
